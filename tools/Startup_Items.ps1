@@ -1,4 +1,4 @@
-# PC Optimizer v4.33 - programs that start with Windows: list them, switch one off or on
+# PC Optimizer v4.34 - programs that start with Windows: list them, switch one off or on
 # It uses the same switch as the Startup tab of Task Manager (the "StartupApproved" registry keys): a program that is switched
 # off stays installed and stays in its list, it only does not start at sign-in. Nothing is deleted, so switching it on again
 # puts it back exactly as it was. Windows and security items (everything in the Windows folder, Windows Security) are shown

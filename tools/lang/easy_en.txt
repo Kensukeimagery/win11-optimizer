@@ -110,6 +110,7 @@ profile_safe=   Your answer: not mainly games (the safe settings only).
 ask_max_intro=   For gamers there is one more choice: apply EVERY optional tweak (maximum): fullscreen exclusive (09), Ndu fix (12), mouse (10), keyboard (11), timer (15) and CPU boost (16). The effect on FPS stays small and depends on the game.
 ask_max=   Apply every optional tweak? Y/N (Enter = N)
 ask_mem13_intro=   One more item lowers your protection: turning Memory Integrity off (13) can help FPS on some PCs, but Windows then protects less against kernel-level malware. It needs a restart.
+ask_mem13_anticheat=   Anti-cheat found on this PC: {0}. Riot Vanguard (VALORANT), FACEIT and some others may refuse to start with Memory Integrity off. Check the rules of your game first; the safe answer is N.
 ask_mem13=   Type YES to also turn Memory Integrity off, or N to skip it (Enter = N)
 profile_max=   Your answer: games, and every optional tweak except Memory Integrity.
 profile_max13=   Your answer: games, and every optional tweak including Memory Integrity off.

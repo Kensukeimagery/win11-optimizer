@@ -176,7 +176,7 @@ namespace Win11Optimizer
             foreach (string l in sl) { if (l.Split('|').Length < 6) shaped = false; }
             Check("the startup list script answers and every line has six fields", sc == 0 && shaped, sl.Count + " items");
             Check("the tools of the page Tools are in the folder",
-                File.Exists(Runner.Path1(@"tools\Benchmark.ps1")) && File.Exists(Runner.Path1(@"tools\Free_Space.ps1")) && File.Exists(Runner.Path1(@"tools\Drift_Task.ps1")) && File.Exists(Runner.Path1(@"tools\Drift_Report.ps1")), null);
+                File.Exists(Runner.Path1(@"tools\Benchmark.ps1")) && File.Exists(Runner.Path1(@"tools\Free_Space.ps1")) && File.Exists(Runner.Path1(@"tools\Drift_Task.ps1")) && File.Exists(Runner.Path1(@"tools\Drift_Report.ps1")) && File.Exists(Runner.Path1(@"tools\Deep_Check.ps1")) && File.Exists(Runner.Path1(@"tools\Stutter_Triage.ps1")), null);
 
             report.Add(allOk ? "ALL PASSED" : "SOME FAILED");
             string text = string.Join("\r\n", report.ToArray()) + "\r\n";

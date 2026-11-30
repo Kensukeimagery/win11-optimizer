@@ -1,4 +1,4 @@
-# PC Optimizer v4.33 - quiet check: did Windows change my settings back? (reads only)
+# PC Optimizer v4.34 - quiet check: did Windows change my settings back? (reads only)
 # Started by the scheduled task from Drift_Task.ps1 after a Windows Update and at sign-in, or by hand. It compares the live PC with
 # the settings this tool put in place (the same comparison as Check Status), writes a short report to the Logs folder and, when
 # something was changed back, shows one notification. It never changes a setting: open Win11 Optimizer or Check Status to fix it.

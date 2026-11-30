@@ -1,10 +1,10 @@
 @echo off
 setlocal EnableExtensions
-title PC Optimizer - Master Control v4.33
+title PC Optimizer - Master Control v4.34
 color 0B
 
 :: =====================================================================
-::  PC OPTIMIZER - MASTER CONTROL v4.33
+::  PC OPTIMIZER - MASTER CONTROL v4.34
 ::  Safety rules used in this file - they avoid the crashes seen in v3:
 ::   - no brackets inside ECHO text that sits inside IF or FOR blocks
 ::   - flat GOTO labels instead of nested IF / ELSE blocks
@@ -24,7 +24,7 @@ set "LOGDIR=%SCRIPT_DIR%Logs"
 if not exist "%LOGDIR%" mkdir "%LOGDIR%" >nul 2>&1
 set "LOGFILE=%LOGDIR%\OptimizerLog_%TS%.txt"
 set "BACKUPDIR=%SCRIPT_DIR%Backup\%TS%"
-echo PC Optimizer v4.33 Log - %date% %time% > "%LOGFILE%"
+echo PC Optimizer v4.34 Log - %date% %time% > "%LOGFILE%"
 if exist "%TOOLDIR%\Report_Maintain.ps1" powershell -NoProfile -ExecutionPolicy Bypass -File "%TOOLDIR%\Report_Maintain.ps1" -Root "%SCRIPT_DIR%." >nul 2>&1
 
 if not exist "%REGROOT%" goto NOREG
@@ -92,7 +92,7 @@ goto MENU
 :MENU
 cls
 echo ===================================================================
-echo    PC OPTIMIZER - MASTER CONTROL v4.33
+echo    PC OPTIMIZER - MASTER CONTROL v4.34
 echo    Log: OptimizerLog_%TS%.txt
 if "%ISLAPTOP%"=="1" echo    Laptop detected - tweaks 02 and 16 are not recommended on a laptop.
 if defined UPDMSG echo    %UPDMSG%
@@ -125,6 +125,8 @@ echo   [M] Measure - your PC at rest before and after the tweaks, side by side
 echo   [F] Free up disk space - sizes first, you choose what goes
 echo   [P] Startup programs - switch one off or on, nothing is deleted
 echo   [W] Check after Windows Update - on or off, it only reads and tells you
+echo   [K] Deep check - security, power, drives, graphics; it only reads
+echo   [T] Stutter triage - watches a minute while a game runs, lists clues
 echo   [0] Exit
 echo.
 set "CHOICE="
@@ -156,6 +158,8 @@ if /i "%CHOICE%"=="M" goto DOMEASURE
 if /i "%CHOICE%"=="F" goto DOSPACE
 if /i "%CHOICE%"=="P" goto DOSTARTUP
 if /i "%CHOICE%"=="W" goto DODRIFT
+if /i "%CHOICE%"=="K" goto DODEEP
+if /i "%CHOICE%"=="T" goto DOTRIAGE
 if /i "%CHOICE%"=="E" goto DOEASY
 if "%CHOICE%"=="0" goto END
 goto MENU
@@ -238,6 +242,14 @@ goto MENU
 
 :DODRIFT
 call :DRIFTRUN
+goto MENU
+
+:DODEEP
+call :DEEPRUN
+goto MENU
+
+:DOTRIAGE
+call :TRIAGERUN
 goto MENU
 
 :DOEASY
@@ -360,6 +372,7 @@ if /i not "%ans%"=="Y" call :SETCHOICE 12 N
 echo.
 echo   #13 turns OFF Memory Integrity. Microsoft says it can lower game FPS on some PCs,
 echo   but Windows loses protection against kernel-level malware. Needs a restart.
+call :ACWARN
 set "ans="
 set /p "ans=  #13 Type YES to apply, anything else to skip: "
 if /i "%ans%"=="YES" call :IMPORTNUM 13
@@ -1026,6 +1039,36 @@ goto :eof
 :DRIFTMISSING
 echo [ERROR] tools\Drift_Task.ps1 was not found next to this script.
 pause
+goto :eof
+
+:DEEPRUN
+if not exist "%TOOLDIR%\Deep_Check.ps1" goto DEEPMISSING
+powershell -NoProfile -ExecutionPolicy Bypass -File "%TOOLDIR%\Deep_Check.ps1" -Root "%SCRIPT_DIR%." < nul
+pause
+goto :eof
+:DEEPMISSING
+echo [ERROR] tools\Deep_Check.ps1 was not found next to this script.
+pause
+goto :eof
+
+:TRIAGERUN
+if not exist "%TOOLDIR%\Stutter_Triage.ps1" goto TRIAGEMISSING
+powershell -NoProfile -ExecutionPolicy Bypass -File "%TOOLDIR%\Stutter_Triage.ps1" -Root "%SCRIPT_DIR%." -Seconds 60 -StartDelay 15 < nul
+pause
+goto :eof
+:TRIAGEMISSING
+echo [ERROR] tools\Stutter_Triage.ps1 was not found next to this script.
+pause
+goto :eof
+
+:ACWARN
+:: warns before tweak 13 when an anti-cheat is installed (names only; nothing is changed)
+set "ACFOUND="
+if not exist "%TOOLDIR%\Deep_Check.ps1" goto :eof
+for /f "usebackq delims=" %%A in (`powershell -NoProfile -ExecutionPolicy Bypass -File "%TOOLDIR%\Deep_Check.ps1" -Action AntiCheat`) do set "ACFOUND=%%A"
+if defined ACFOUND echo   WARNING: anti-cheat found on this PC: %ACFOUND%.
+if defined ACFOUND echo   Riot Vanguard (VALORANT), FACEIT and some others may refuse to start with Memory Integrity off.
+if defined ACFOUND echo   Check the rules of your game first. The safe answer is to skip #13.
 goto :eof
 
 :BUNDLERUN

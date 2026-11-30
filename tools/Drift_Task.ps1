@@ -1,4 +1,4 @@
-# PC Optimizer v4.33 - "check after Windows Update": turn the quiet check on or off
+# PC Optimizer v4.34 - "check after Windows Update": turn the quiet check on or off
 # Turning it on adds one entry to the Windows Task Scheduler for YOUR account (it needs no administrator rights and runs only while you
 # are signed in): it starts tools\Drift_Report.ps1 after Windows installed an update and two minutes after you sign in. That script only
 # reads, writes a short report to the Logs folder and shows one notification when Windows changed settings of this tool back.

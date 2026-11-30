@@ -545,6 +545,8 @@ namespace Win11Optimizer
             tools.Add(new ToolDef("Check status", "See which settings Windows changed back, and fix them.", false, delegate { Runner.OpenConsole("/d /s /c " + Runner.Bat(@"More Tools\3_Check_Status (Run as Administrator).bat", "")); }));
             tools.Add(new ToolDef("PC specs", "Your PC on one page, in plain words. Your name and serial numbers are left out.", true, delegate { RunScript("PC specs", @"tools\PC_Specs.ps1", "-Root \"" + Runner.Root + "\""); }));
             tools.Add(new ToolDef("PC health", "Crashes, drive health, screen refresh rate, memory speed and cable speed.", true, delegate { RunScript("PC health", @"tools\PC_Health.ps1", "-Root \"" + Runner.Root + "\""); }));
+            tools.Add(new ToolDef("Deep check", "Security and anti-cheat, power plan, drives, graphics card and background programs, with what to fix first. It only reads.", true, delegate { RunScript("Deep check", @"tools\Deep_Check.ps1", "-Root \"" + Runner.Root + "\""); }));
+            tools.Add(new ToolDef("Stutter triage", "Watches your PC for a minute while a game runs and lists the likely reasons for stutter. Clues, not proof.", false, delegate { Runner.OpenConsole(Runner.ConsoleArgs(@"tools\Stutter_Triage.ps1", "-Seconds 60 -StartDelay 15 -Root \"" + Runner.Root + "\"")); }));
             tools.Add(new ToolDef("System report", "What uses your processor and memory, and what starts with Windows.", true, delegate { RunScript("System report", @"tools\System_Report.ps1", ""); }));
             tools.Add(new ToolDef("Network test", "Ping, jitter, packet loss and DNS speed. You choose what to test.", false, delegate { Runner.OpenConsole("/d /s /c " + Runner.Bat(@"More Tools\4_Network_Test.bat", "")); }));
             tools.Add(new ToolDef("Drivers", "Find missing or old drivers. Installs only what you choose.", false, delegate { Runner.OpenConsole("/d /s /c " + Runner.Bat(@"More Tools\7_Driver_Check (Run as Administrator).bat", "")); }));
@@ -859,7 +861,9 @@ namespace Win11Optimizer
             if (busy) { sw.IsChecked = !wantOn; Ask("Please wait", "Another task is still running. Try again when it is finished.", "OK"); return; }
             if (wantOn && t.Caution)
             {
-                if (Ask("Turn off Memory Integrity?", Loc.T(t.Desc) + "\n\n" + Loc.T("Only do this on a PC you trust."), "Turn it off", "Cancel") != 0) { sw.IsChecked = false; return; }
+                string ac = AntiCheatNames();
+                string acNote = (ac.Length > 0) ? "\n\n" + Loc.T("Anti-cheat found on this PC:") + " " + ac + ". " + Loc.T("Riot Vanguard (VALORANT), FACEIT and some others may refuse to start with Memory Integrity off.") : "";
+                if (Ask("Turn off Memory Integrity?", Loc.T(t.Desc) + "\n\n" + Loc.T("Only do this on a PC you trust.") + acNote, "Turn it off", "Cancel") != 0) { sw.IsChecked = false; return; }
             }
             if (!restoreOffered)
             {
@@ -868,6 +872,15 @@ namespace Win11Optimizer
                 if (r == 0) { CreateRestorePoint(delegate(int c) { SetTweak(t, wantOn); }); return; }
             }
             SetTweak(t, wantOn);
+        }
+
+        string AntiCheatNames()
+        {
+            // names of installed anti-cheat (Deep_Check.ps1 -Action AntiCheat: exit code 10 and the names); nothing is changed
+            List<string> lines = new List<string>();
+            int code = Runner.RunWait(Runner.PowerShellExe, Runner.ScriptArgs(@"tools\Deep_Check.ps1", "-Action AntiCheat"), lines, 20000);
+            if (code == 10 && lines.Count > 0) return lines[0].Trim();
+            return "";
         }
 
         void SetTweak(Tweak t, bool on)

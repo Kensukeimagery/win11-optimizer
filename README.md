@@ -74,18 +74,18 @@
 ## Why you can trust it
 
 - **Safe first.** A restore point is made before any change. `2_Revert_Everything` rolls back with System Restore, and menu `7` undoes one tweak at a time.
-- **Open and readable.** Every tweak is a plain `.reg` file. Automated tests run on a clean Windows machine for every change to this repository.
+- **Open and readable.** Most tweaks are plain `.reg` files; a few use a short script you can read. Automated tests run on a clean Windows machine for every change to this repository.
 - **Guided.** Easy Setup handles the order: restore point, Windows Update (you press install), drivers, safe settings, then a before and after summary. It stops safely when something is missing and continues after a restart.
-- **Honest.** The gains are small and depend on the game. GPU driver settings, in-game settings, XMP/EXPO and cooling matter far more. The manual marks every tweak without official Microsoft documentation as community-sourced.
+- **Honest.** The gains may be small or zero and depend on the game. GPU driver settings, in-game settings, XMP/EXPO and cooling matter far more. The manual marks every tweak without official Microsoft documentation as community-sourced.
 
 ## What it does and does not do
 
 | It does | It does not |
 |---|---|
 | Create a restore point before it changes anything | Delete your files or games |
-| Apply 26 documented registry, power and network tweaks, each with an undo file | Edit game files, inject into games or add overlays |
+| Apply 26 registry, power and network tweaks (most documented by Microsoft, the rest marked community-sourced), each with an undo file | Edit game files, inject into games or add overlays |
 | Install recommended drivers from Windows Update (never a maker's graphics driver or firmware) | Install third-party programs or "driver updater" tools |
-| Show your PC specs, health and crashes in plain words | Promise FPS numbers |
+| Show your PC specs, health and crashes in plain words, and a deep check of security, power plan, drives and graphics card that lists what to fix first (it only reads) | Promise FPS numbers |
 | Measure your PC at rest before and after the tweaks, list the programs that start with Windows and switch one off, show what temporary files take and remove them only when you say yes | Hide a result: the measurement says plainly when nothing changed. It never removes anything without asking |
 | Update itself after you say yes, with a SHA-256 check | Send your data anywhere. It contacts github.com for updates and Microsoft for drivers |
 
@@ -133,7 +133,7 @@ The main folder holds only three files to double-click (0, 1 and 2). Everything 
 <details>
 <summary><b>Main menu keys</b></summary>
 
-`E` Easy Setup, `1` Recommended, `2` Optional 09-13, 15, 16, 18-27 (one by one), `3` Base setup (power plan, services, SSD/HDD check, temp cleanup), `4` Power settings, `5` Everything, `6` Restore point only, `7` Revert one tweak, `8` Disk type, `9` Power Options, `C` Check status, `D` Drivers (beta), `U` Check for updates, `A` Automatic update check on or off, `N` Network test, `R` System report, `S` PC specs, `H` PC health, `B` Support bundle, `L` Clean up old reports and backups, `M` Measure before and after, `F` Free up disk space, `P` Startup programs, `W` Check after Windows Update.
+`E` Easy Setup, `1` Recommended, `2` Optional 09-13, 15, 16, 18-27 (one by one), `3` Base setup (power plan, services, SSD/HDD check, temp cleanup), `4` Power settings, `5` Everything, `6` Restore point only, `7` Revert one tweak, `8` Disk type, `9` Power Options, `C` Check status, `D` Drivers (beta), `U` Check for updates, `A` Automatic update check on or off, `N` Network test, `R` System report, `S` PC specs, `H` PC health, `B` Support bundle, `L` Clean up old reports and backups, `M` Measure before and after, `F` Free up disk space, `P` Startup programs, `W` Check after Windows Update, `K` Deep check, `T` Stutter triage.
 
 </details>
 
@@ -149,7 +149,7 @@ The main folder holds only three files to double-click (0, 1 and 2). Everything 
 <details>
 <summary><b>Manuals and guides</b></summary>
 
-- Manual: [English](docs/Manual_EN_v4.33.pdf) | [ภาษาไทย](docs/Manual_TH_v4.33.pdf)
+- Manual: [English](docs/Manual_EN_v4.34.pdf) | [ภาษาไทย](docs/Manual_TH_v4.34.pdf)
 - NVIDIA driver settings, step by step with screenshots (driver 582.78, GTX 1070): [English](docs/GPU_Driver_Guide_EN.pdf) | [ภาษาไทย](docs/GPU_Driver_Guide_TH.pdf)
 - [Changelog](CHANGELOG.md)
 
@@ -160,20 +160,20 @@ The programs print English only. The Thai manual explains every message.
 <details>
 <summary><b>Requirements</b></summary>
 
-Windows 11 (build 22000 or newer) and administrator rights. The tool targets desktops. On a laptop the menu advises against tweaks 02 and 16, and on older Windows it warns first.
+Windows 11 (build 22000 or newer) and administrator rights. The tool targets desktops. On a laptop Easy Setup skips the tweaks that raise heat and battery use, the main menu advises against tweaks 02 and 16, and on older Windows it warns first.
 
 </details>
 
 <details>
 <summary><b>Questions and answers</b></summary>
 
-**Will it raise my FPS?** Slightly, and only in some games. Treat any promise of big gains from software tweaks with suspicion. Start with your GPU driver settings and in-game settings.
+**Will it raise my FPS?** Usually not by an amount you can see, and some tweaks do nothing on some PCs. Measure it yourself with menu `M`. Treat any promise of big gains from software tweaks with suspicion. Start with your GPU driver settings and in-game settings.
 
 **What does Maximum do?** If you say you mainly play games, Easy Setup asks a second question. Maximum applies every optional tweak in one go: fullscreen exclusive (09), mouse (10), keyboard (11), Ndu fix (12), timer (15), CPU boost (16), drivers only from you (18), startup programs at once (19), quick menus (20), windowed-game optimization (21), network adapters stay on (22), Game Mode (23), End task in the taskbar (24), background apps (25), Edge in the background (26) and hibernation (27). Turning Memory Integrity off (13) needs its own typed YES because it lowers protection. On a laptop, timer, CPU boost, the network adapter setting and hibernation are skipped. Main menu `5` still lets you choose each tweak yourself.
 
 **Can I undo everything?** Yes. `2_Revert_Everything` returns the whole PC to the `Before_PC_Optimizer` restore point. Menu `7` reverts one tweak. The `reg_undo` folder holds one undo file per tweak.
 
-**Does it touch my games or anti-cheat?** No. It changes Windows settings only: it does not edit game files, inject code or add overlays. Anti-cheat rules belong to each publisher, so check yours. The PC specs page shows Secure Boot and TPM status, which some games require on Windows 11.
+**Does it touch my games or anti-cheat?** It does not edit game files, inject code or add overlays. But tweak 13 (Memory Integrity off) can stop some anti-cheat, for example Riot Vanguard (VALORANT) and FACEIT, from running, so the menu warns you first when it finds one installed. Anti-cheat rules belong to each publisher, so check yours. The deep check (menu `K`) shows Secure Boot, TPM, Memory Integrity and which anti-cheat is installed.
 
 **What does it send over the internet?** The update check contacts github.com and sends nothing about you. Driver search uses Windows Update. The network test pings public DNS servers when you start it. Logs stay in the `Logs` folder, and the support bundle replaces private details and is never sent.
 

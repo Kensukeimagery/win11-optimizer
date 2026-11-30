@@ -1,4 +1,4 @@
-# PC Optimizer v4.33 - Easy Setup (one button)
+# PC Optimizer v4.34 - Easy Setup (one button)
 # For a new Windows install, for people who never used an optimizer, and for people who do not know computers.
 # It walks through everything in the best order, in plain words, and asks only what it must:
 #   check for a newer version -> restore point -> remember how the PC is now -> internet -> Windows Update (guided)
@@ -468,6 +468,9 @@ function Start-EasySetup {
                 SayT 'ask_max_intro' @() 'Gray'
                 $mx = Read-Choice (T 'ask_max') @('N', 'Y')
                 if ($mx -eq 'Y') {
+                    $acOut = ''
+                    try { $acOut = ((& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Deep_Check.ps1') -Action AntiCheat) | Out-String).Trim() } catch { }
+                    if ($acOut -ne '') { SayT 'ask_mem13_anticheat' @($acOut) 'Red' }
                     SayT 'ask_mem13_intro' @() 'Yellow'
                     $m13 = Read-Choice (T 'ask_mem13') @('N', 'YES')
                 }

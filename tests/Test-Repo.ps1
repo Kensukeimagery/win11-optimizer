@@ -449,13 +449,78 @@ $locText = [IO.File]::ReadAllText((Join-Path $root 'app\Loc.cs'), [Text.Encoding
 $locKeys = @([regex]::Matches($locText, '(?m)^\s*\{ "((?:[^"\\]|\\.)*)", "') | ForEach-Object { $_.Groups[1].Value })
 $locDup = @($locKeys | Group-Object | Where-Object { $_.Count -gt 1 } | ForEach-Object { $_.Name })
 Assert ($locDup.Count -eq 0 -and $locKeys.Count -gt 100) ('the Thai table has no key twice (a duplicate would stop the program at start) ' + ($locDup -join ' | '))
-$newTexts = @('Startup', 'Startup programs', 'Reading the list...', '{0} of {1} start with Windows', 'Windows item', 'Turning on at startup', 'Turning off at startup', 'your account', 'all users', 'all users (32-bit)', 'your Startup folder', 'all users, Startup folder', 'Measure before and after', 'Free up space', 'Check after Windows Update', 'Safe', 'Notice', 'Careful')
+$newTexts = @('Startup', 'Startup programs', 'Reading the list...', '{0} of {1} start with Windows', 'Windows item', 'Turning on at startup', 'Turning off at startup', 'your account', 'all users', 'all users (32-bit)', 'your Startup folder', 'all users, Startup folder', 'Measure before and after', 'Free up space', 'Check after Windows Update', 'Deep check', 'Stutter triage', 'Anti-cheat found on this PC:', 'Riot Vanguard (VALORANT), FACEIT and some others may refuse to start with Memory Integrity off.', 'Safe', 'Notice', 'Careful')
 $noThai2 = @($newTexts | Where-Object { $locKeys -notcontains $_ })
 Assert ($noThai2.Count -eq 0) ('every new text of the Startup page, the tools and the labels has a Thai text ' + ($noThai2 -join ' | '))
 $coreText = [IO.File]::ReadAllText((Join-Path $root 'app\Core.cs'))
 Assert ($coreText -match 'case "13": case "16": return "Careful";' -and $coreText -match 'HomeIgnoresPart\(string id\) \{ return id == "18"; \}') 'tweaks 13 and 16 are labelled Careful and tweak 18 has its note for Windows 11 Home'
 $mainText = [IO.File]::ReadAllText((Join-Path $root 'app\MainWindow.cs'))
 Assert ($mainText -match '"Home", "Tweaks", "Tools", "Startup", "Undo", "About"' -and $mainText -match 'Startup_Items\.ps1' -and $mainText -match 'Benchmark\.ps1' -and $mainText -match 'Free_Space\.ps1' -and $mainText -match 'Drift_Task\.ps1') 'the app has the Startup page and the three new tools'
+
+# --- v4.34: Deep check and Stutter triage (both only read)
+$dcUnit = Invoke-ChildTest @'
+param([string]$Script)
+. $Script
+$ac = (Get-AntiCheatList @('vgk', 'vgc', 'BEService')) -join '+'
+$ac0 = @(Get-AntiCheatList @('Spooler')).Count
+$pw = Get-PowerIndexes ("  Minimum Possible Setting: 0x00000000`n  Maximum Possible Setting: 0x00000064`n  Possible Settings increment: 0x00000001`n  Current AC Power Setting Index: 0x00000064`n  Current DC Power Setting Index: 0x00000005")
+$th = (Get-ThrottleReasons '0x0000000000000044') -join '+'
+$th0 = @(Get-ThrottleReasons '0x0000000000000001').Count
+$th1 = @(Get-ThrottleReasons 'nonsense').Count
+$ov = Get-OverlayName 'Discord'
+$ov0 = Get-OverlayName 'notepad'
+$sl = (Get-SteamLibraryPaths ('"path"' + "`t`t" + '"C:\\Program Files (x86)\\Steam"' + "`n" + '"path"' + "`t" + '"D:\\SteamLibrary"' + "`n" + '"path" "relative"')) -join '+'
+$key = 'HKCU:\Software\PCOptimizerTest_' + [guid]::NewGuid().ToString('N')
+New-Item -Path $key -Force | Out-Null
+try {
+New-ItemProperty -Path $key -Name 'C:\Windows\System32\cmd.exe' -Value 'GpuPreference=1;' -PropertyType String -Force | Out-Null
+New-ItemProperty -Path $key -Name 'C:\PcOptTestNoSuchFolder\game.exe' -Value 'GpuPreference=2;' -PropertyType String -Force | Out-Null
+New-ItemProperty -Path $key -Name 'DirectXUserGlobalSettings' -Value 'SwapEffectUpgradeEnable=1;' -PropertyType String -Force | Out-Null
+New-ItemProperty -Path $key -Name 'Some.Store.App_abc!App' -Value 'GpuPreference=2;' -PropertyType String -Force | Out-Null
+$e = @(Get-GpuPrefEntries $key | Sort-Object Pref)
+} finally { Remove-Item -Path $key -Recurse -Force -ErrorAction SilentlyContinue }
+Write-Output ($ac + '|' + $ac0 + '|' + $pw.AC + '/' + $pw.DC + '|' + $th + '|' + $th0 + '|' + $th1 + '|' + $ov + '|[' + $ov0 + ']|' + $e.Count + '|' + $e[0].Pref + '|' + $e[0].Exists + '|' + $e[1].Pref + '|' + $e[1].Exists + '|' + $sl)
+'@ @('-Script', (Join-Path $root 'tools\Deep_Check.ps1'))
+Assert ($dcUnit -eq 'Riot Vanguard+BattlEye|0|100/5|power limit+heat (hardware)|0|0|Discord|[]|2|1|True|2|False|C:\Program Files (x86)\Steam+D:\SteamLibrary') ('the deep check recognises anti-cheat services, the power values of powercfg, the slowdown reasons and the per-program graphics entries (' + $dcUnit + ')')
+$dcRun = (& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'tools\Deep_Check.ps1') -NoReport 2>&1 | Out-String)
+$dcName = [string]$env:USERNAME
+$dcLeak = ($dcName.Length -ge 4 -and $dcRun -match ('(?i)\b' + [regex]::Escape($dcName) + '\b'))
+Assert ($dcRun -match 'FIX THIS FIRST' -and $dcRun -match 'SECURITY AND ANTI-CHEAT' -and $dcRun -match 'POWER PLAN' -and $dcRun -match 'GRAPHICS CARD' -and $dcRun -match 'GAME LIBRARIES AND NETWORK' -and $dcRun -notmatch 'could not run|Exception|At line' -and -not $dcLeak) 'the deep check runs to the end on this PC, without an error and without the user name'
+$dcExit = 0
+$null = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'tools\Deep_Check.ps1') -Action AntiCheat 2>&1
+$dcExit = $LASTEXITCODE
+Assert ($dcExit -eq 0 -or $dcExit -eq 10) ('the anti-cheat question answers with exit code 0 or 10 (' + $dcExit + ')')
+$stUnit = Invoke-ChildTest @'
+param([string]$Script)
+. $Script
+function S($o) { $b = [pscustomobject]@{ Seconds = 60; CpuAvg = 60; GpuAvg = 80; DpcAvg = 0.5; DpcMax = 2; DpcSecsOver15 = 0; PerfLimitMin = 100; AvailMbMin = 8000; CommitMax = 40; DiskBusyAvg = 5; DiskQMax = 0; ThrottleReasons = @(); Unread = @() }; foreach ($k in $o.Keys) { $b.$k = $o[$k] }; return $b }
+$idle = [bool](@(Get-TriageClues (S @{ CpuAvg = 3; GpuAvg = 1 }))[0].Text -match 'nearly idle')
+$dpc = [bool](@(Get-TriageClues (S @{ DpcAvg = 9; DpcMax = 40; DpcSecsOver15 = 6 }))[0].Text -match 'driver is a candidate')
+$heat = [bool](@(Get-TriageClues (S @{ PerfLimitMin = 70 }))[0].Text -match 'held back by the system')
+$mem = [bool](@(Get-TriageClues (S @{ AvailMbMin = 500 }))[0].Text -match 'Memory ran short')
+$none = [bool](@(Get-TriageClues (S @{}))[0].Text -match 'Nothing stood out')
+$gpuHeat = [bool](@(Get-TriageClues (S @{ ThrottleReasons = @('heat (hardware)') }))[0].Text -match 'slowed itself down')
+$sure = [bool](@(Get-TriageClues (S @{ DpcAvg = 9; DpcSecsOver15 = 9; PerfLimitMin = 50 }) | Where-Object { $_.Text -match 'definitely|caused by|the cause is' }).Count -eq 0)
+$unreadClues = @(Get-TriageClues (S @{ CpuAvg = 3; GpuAvg = 0; Unread = @('graphics card') }))
+$unreadOk = [bool](($unreadClues[0].Text -match 'could not be taken') -and (@($unreadClues | Where-Object { $_.Text -match 'nearly idle' }).Count -eq 0))
+$diskQuiet = [bool](@(Get-TriageClues (S @{ DiskBusyAvg = 5; DiskQMax = 6 }) | Where-Object { $_.Text -match 'drive was very busy' }).Count -eq 0)
+$diskBusy = [bool](@(Get-TriageClues (S @{ DiskBusyAvg = 95; DiskQMax = 1 }) | Where-Object { $_.Text -match 'drive was very busy' }).Count -eq 1)
+$powerCap = ((@(Get-Throttle '0x0000000000000004')).Count -eq 0) -and ((@(Get-Throttle '0x0000000000000040') -join '') -eq 'heat (hardware)')
+Write-Output (@($idle, $dpc, $heat, $mem, $none, $gpuHeat, $sure, $unreadOk, $diskQuiet, $diskBusy, $powerCap) -join '|')
+'@ @('-Script', (Join-Path $root 'tools\Stutter_Triage.ps1'))
+Assert ($stUnit -eq 'True|True|True|True|True|True|True|True|True|True|True') ('the stutter triage names a clue for idle, a busy driver, heat, memory and the quiet case, and never says it is sure (' + $stUnit + ')')
+$stRun = (& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'tools\Stutter_Triage.ps1') -Seconds 3 -NoReport 2>&1 | Out-String)
+Assert ($stRun -match 'WHAT WAS SEEN' -and $stRun -match 'LIKELY REASONS' -and $stRun -match 'clues, not proof' -and $stRun -notmatch 'Exception|At line') 'the stutter triage watches for a few seconds and reports without an error'
+$mst6 = [IO.File]::ReadAllText((Join-Path $root '1_Start_Here - PC_Optimizer_Master (Run as Administrator).bat'))
+Assert ($mst6 -match 'if /i "%CHOICE%"=="K" goto DODEEP' -and $mst6 -match 'if /i "%CHOICE%"=="T" goto DOTRIAGE' -and $mst6 -match ':DEEPRUN\r?\nif not exist' -and $mst6 -match ':TRIAGERUN\r?\nif not exist' -and $mst6.Contains('Deep_Check.ps1" -Root "%SCRIPT_DIR%."') -and $mst6.Contains('Stutter_Triage.ps1" -Root "%SCRIPT_DIR%." -Seconds 60 -StartDelay 15')) 'the main menu has the keys K and T for the deep check and the stutter triage'
+Assert ($mst6 -match '(?s)Needs a restart\.\r?\ncall :ACWARN\r?\nset "ans="' -and $mst6 -match ':ACWARN') 'tweak 13 asks only after the anti-cheat warning'
+$easyText = [IO.File]::ReadAllText((Join-Path $root 'tools\Easy_Setup.ps1'))
+$easyLang = [IO.File]::ReadAllText((Join-Path $root 'tools\lang\easy_en.txt'))
+Assert ($easyText -match "ask_mem13_anticheat" -and $easyLang -match '(?m)^ask_mem13_anticheat=') 'Easy Setup warns about anti-cheat before it asks about Memory Integrity'
+$rfText = [IO.File]::ReadAllText((Join-Path $root 'tools\Report_Files.ps1'))
+Assert ($rfText -match '\|DeepCheck\|StutterTriage\)_') 'the new reports are named so that the automatic cleanup keeps only the newest ones'
+$mainText2 = [IO.File]::ReadAllText((Join-Path $root 'app\MainWindow.cs'))
+Assert ($mainText2 -match 'Deep_Check\.ps1' -and $mainText2 -match 'Stutter_Triage\.ps1' -and $mainText2 -match 'AntiCheatNames\(\)') 'the app has cards for the deep check and the stutter triage'
 Write-Host ''
 Write-Host '== Check Status runs (read-only dry run)' -ForegroundColor Cyan
 try {

@@ -1,4 +1,4 @@
-# PC Optimizer v4.33 - measure before and after (reads only, changes nothing)
+# PC Optimizer v4.34 - measure before and after (reads only, changes nothing)
 # Measures how busy your PC is at rest: processor use, memory in use, number of processes, services and startup programs,
 # and three system activity rates (interrupts, DPCs, context switches). Run it BEFORE you use the tweaks, restart, run it
 # again AFTER, and the tool shows both side by side. It tells you plainly when nothing changed: a tweak for latency or

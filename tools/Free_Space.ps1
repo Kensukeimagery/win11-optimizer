@@ -1,4 +1,4 @@
-# PC Optimizer v4.33 - free up disk space: shows what each kind of leftover file takes, removes only what you say yes to
+# PC Optimizer v4.34 - free up disk space: shows what each kind of leftover file takes, removes only what you say yes to
 # Only these places are ever looked at, and only files that Windows and programs rebuild or no longer need:
 #   usertemp  your temporary files (older than one day)
 #   wintemp   the Windows temporary files (older than one day, needs administrator rights)

@@ -358,6 +358,28 @@ Add-Phase 'P8.4' 'Check after Windows Update: the entry is created with two trig
     if ($off.Exit -ne 0 -or $null -ne (Get-ScheduledTask -TaskName $name -ErrorAction SilentlyContinue)) { $bad += 'the entry was not removed' }
     return (Result ($bad.Count -eq 0) ($bad -join '; '))
 }
+Add-Phase 'P8.5' 'Deep check: runs elevated to the end, no error, every section present, no user name, the report is saved' {
+    $bad = @()
+    $logs = Join-Path $script:Root 'Logs'
+    $before = @(Get-ChildItem -LiteralPath $logs -Filter 'DeepCheck_*.txt' -ErrorAction SilentlyContinue).Count
+    $r = Invoke-PsFile 'tools\Deep_Check.ps1' '' 5
+    Save-Output 'P8.5' $r
+    foreach ($s in @('FIX THIS FIRST', 'SECURITY AND ANTI-CHEAT', 'POWER PLAN', 'STORAGE AND MEMORY USE', 'GRAPHICS CARD')) { if ($r.Out -notmatch $s) { $bad += ('missing: ' + $s) } }
+    if ($r.Out -match 'could not run|Exception|At line') { $bad += 'an error message is in the output' }
+    if (([string]$env:USERNAME).Length -ge 4 -and $r.Out -match ('(?i)\b' + [regex]::Escape([string]$env:USERNAME) + '\b')) { $bad += 'the user name is in the output' }
+    if ($r.Exit -ne 0) { $bad += ('exit code ' + $r.Exit) }
+    $after = @(Get-ChildItem -LiteralPath $logs -Filter 'DeepCheck_*.txt' -ErrorAction SilentlyContinue).Count
+    if ($after -le $before -and $before -lt 3) { $bad += 'no report file was saved' }
+    $ac = Invoke-PsFile 'tools\Deep_Check.ps1' '-Action AntiCheat' 2
+    if ($ac.Exit -ne 0 -and $ac.Exit -ne 10) { $bad += ('anti-cheat question exit code ' + $ac.Exit) }
+    return (Result ($bad.Count -eq 0) ($bad -join '; '))
+}
+Add-Phase 'P8.6' 'Stutter triage: watches for 8 seconds, lists clues, no error' {
+    $r = Invoke-PsFile 'tools\Stutter_Triage.ps1' '-Seconds 8' 3
+    Save-Output 'P8.6' $r
+    $ok = ($r.Exit -eq 0) -and ($r.Out -match 'WHAT WAS SEEN') -and ($r.Out -match 'LIKELY REASONS') -and ($r.Out -notmatch 'Exception|At line')
+    return (Result $ok ('exit ' + $r.Exit + '. ' + (Get-Tail $r 4)))
+}
 
 # --------------------------------------------------------------------------- run
 $facts = Get-VmFacts
